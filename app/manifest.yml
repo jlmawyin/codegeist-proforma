@@ -1,0 +1,356 @@
+modules:
+  rovo:agent:
+    - key: quote-builder
+      name: Quote Builder
+      description: Interviews the seller and builds a complete, priced proposal. The app decides what is missing and does all the math; the agent never sets prices.
+      prompt: resource:agent-prompts;quote-builder.md
+      conversationStarters:
+        - "Create a proposal: wedding, 100 guests, photographer, buffet, band, DJ"
+        - What is still missing in my current proposal?
+      actions:
+        - start-quote
+        - add-line-items
+        - save-line-item
+        - set-event-details
+        - set-quote-terms
+        - set-client-options
+        - add-buyer-faq
+        - mark-internal-names
+        - get-next-questions
+        - suggest-price
+
+  action:
+    - key: start-quote
+      name: Start a quote
+      function: startQuote
+      actionVerb: CREATE
+      description: Starts a new draft proposal for the seller from an event and a list of item names. Never pass prices here. Returns the quote id and the questions the app needs answered next.
+      inputs:
+        eventType:
+          title: Event type
+          type: string
+          required: false
+          description: Kind of event or project, e.g. Wedding reception.
+        guests:
+          title: Guest count
+          type: integer
+          required: false
+          description: Number of guests, only if the seller said it.
+        clientName:
+          title: Client name
+          type: string
+          required: false
+          description: Client name as the seller wrote it, only if given.
+        eventDate:
+          title: Event date
+          type: string
+          required: false
+          description: Event date as YYYY-MM-DD, only if the seller gave it.
+        items:
+          title: Item names
+          type: string
+          required: false
+          description: Comma-separated names of the services or products the seller listed, without prices.
+        businessName:
+          title: Seller business name
+          type: string
+          required: false
+          description: The seller's company name, only if given.
+
+    - key: add-line-items
+      name: Add line items
+      function: addLineItems
+      actionVerb: UPDATE
+      description: Adds more services or products (names only, no prices) to the seller's current quote.
+      inputs:
+        items:
+          title: Item names
+          type: string
+          required: true
+          description: Comma-separated item names.
+        quoteId:
+          title: Quote id
+          type: string
+          required: false
+          description: Quote id like Q-1001. Leave empty to use the seller's current quote.
+
+    - key: save-line-item
+      name: Save line item
+      function: saveLineItem
+      actionVerb: UPDATE
+      description: Saves what the seller said about one item (price, pricing basis, quantity, inclusions, exclusions). The app calculates the line total. Use only prices the seller gave or confirmed.
+      inputs:
+        itemName:
+          title: Item name
+          type: string
+          required: true
+          description: Name of the item, e.g. Buffet.
+        unitPrice:
+          title: Unit price
+          type: number
+          required: false
+          description: Exact price the seller stated or confirmed. Never estimate.
+        pricing:
+          title: Pricing basis
+          type: string
+          required: false
+          description: One of flat, per guest, per hour, per unit.
+        quantity:
+          title: Quantity
+          type: number
+          required: false
+          description: Hours or units, if the seller said it. Per-guest items use the guest count automatically.
+        includes:
+          title: Included
+          type: string
+          required: false
+          description: What the item includes, separated by semicolons.
+        excludes:
+          title: Not included
+          type: string
+          required: false
+          description: What is not included, separated by semicolons. Use nothing if the seller said there are no exclusions.
+        confirmedFromQuote:
+          title: Confirmed from quote
+          type: string
+          required: false
+          description: Quote id of the approved quote whose price the seller just confirmed, e.g. Q-0900.
+        internalSupplier:
+          title: Internal supplier
+          type: string
+          required: false
+          description: Supplier name the seller wants kept private. It is never shown to the client.
+        quoteId:
+          title: Quote id
+          type: string
+          required: false
+          description: Leave empty to use the seller's current quote.
+
+    - key: set-event-details
+      name: Set event details
+      function: setEventDetails
+      actionVerb: UPDATE
+      description: Saves client name, event type, event date or guest count for the current quote.
+      inputs:
+        clientName:
+          title: Client name
+          type: string
+          required: false
+          description: Client name as it should appear on the proposal.
+        eventType:
+          title: Event type
+          type: string
+          required: false
+          description: Kind of event.
+        eventDate:
+          title: Event date
+          type: string
+          required: false
+          description: Event date as YYYY-MM-DD.
+        guests:
+          title: Guest count
+          type: integer
+          required: false
+          description: Number of guests.
+        businessName:
+          title: Seller business name
+          type: string
+          required: false
+          description: The seller's company name.
+        quoteId:
+          title: Quote id
+          type: string
+          required: false
+          description: Leave empty to use the seller's current quote.
+
+    - key: set-quote-terms
+      name: Set quote terms
+      function: setQuoteTerms
+      actionVerb: UPDATE
+      description: Saves the seller's terms - deposit, installments, payment schedule, validity, tax, change and cancellation policies, discount.
+      inputs:
+        depositRate:
+          title: Deposit percent
+          type: number
+          required: false
+          description: Deposit as a percentage of the total, e.g. 30.
+        installments:
+          title: Installments
+          type: integer
+          required: false
+          description: Number of installments for the balance after the deposit.
+        paymentSchedule:
+          title: Payment schedule
+          type: string
+          required: false
+          description: When the balance is due, in the seller's words.
+        validityDays:
+          title: Validity days
+          type: integer
+          required: false
+          description: How many days the proposal is valid.
+        taxName:
+          title: Tax name
+          type: string
+          required: false
+          description: Name of the tax, e.g. Sales tax or VAT.
+        taxRate:
+          title: Tax percent
+          type: number
+          required: false
+          description: Tax rate as a percentage, e.g. 8. Use 0 if prices include all taxes.
+        changePolicy:
+          title: Change policy
+          type: string
+          required: false
+          description: Policy for changes (guest count, menu, date) in the seller's words.
+        cancellationPolicy:
+          title: Cancellation policy
+          type: string
+          required: false
+          description: Cancellation and refund policy in the seller's words.
+        discount:
+          title: Discount amount
+          type: number
+          required: false
+          description: Discount amount the seller explicitly granted. Never propose one.
+        quoteId:
+          title: Quote id
+          type: string
+          required: false
+          description: Leave empty to use the seller's current quote.
+
+    - key: set-client-options
+      name: Set client options
+      function: setClientOptions
+      actionVerb: UPDATE
+      description: Saves which alternatives the client can choose (pick one, e.g. band or DJ) or optional extras. Call with noOptions=true if the package is fixed.
+      inputs:
+        groupName:
+          title: Choice name
+          type: string
+          required: false
+          description: Name of the choice, e.g. Music.
+        mode:
+          title: Mode
+          type: string
+          required: false
+          description: one (client picks exactly one) or any (optional extras).
+        items:
+          title: Items
+          type: string
+          required: false
+          description: Item names in this choice, separated by semicolons.
+        defaultItem:
+          title: Default item
+          type: string
+          required: false
+          description: Item included by default for a pick-one choice.
+        noOptions:
+          title: No options
+          type: boolean
+          required: false
+          description: True if the seller said the client cannot choose anything.
+        quoteId:
+          title: Quote id
+          type: string
+          required: false
+          description: Leave empty to use the seller's current quote.
+
+    - key: add-buyer-faq
+      name: Add buyer FAQ
+      function: addBuyerFaq
+      actionVerb: UPDATE
+      description: Saves a question buyers usually ask together with the seller's own answer.
+      inputs:
+        question:
+          title: Question
+          type: string
+          required: true
+          description: The buyer question.
+        answer:
+          title: Seller answer
+          type: string
+          required: true
+          description: The seller's answer, in the seller's words.
+        quoteId:
+          title: Quote id
+          type: string
+          required: false
+          description: Leave empty to use the seller's current quote.
+
+    - key: mark-internal-names
+      name: Mark internal names
+      function: markInternalNames
+      actionVerb: UPDATE
+      description: Records supplier, staff or internal names that must never appear in client-facing text. The pre-send audit blocks them.
+      inputs:
+        names:
+          title: Names
+          type: string
+          required: true
+          description: Names separated by semicolons.
+        quoteId:
+          title: Quote id
+          type: string
+          required: false
+          description: Leave empty to use the seller's current quote.
+
+    - key: get-next-questions
+      name: Get next questions
+      function: getNextQuestions
+      actionVerb: GET
+      description: Returns what the app still needs for the current quote (next three questions), plus the figures the app has calculated so far.
+      inputs:
+        quoteId:
+          title: Quote id
+          type: string
+          required: false
+          description: Leave empty to use the seller's current quote.
+
+    - key: suggest-price
+      name: Suggest price from approved quotes
+      function: suggestPrice
+      actionVerb: GET
+      description: Looks up the price the seller used for an item in previously approved quotes. The result must be confirmed by the seller before it is saved.
+      inputs:
+        itemName:
+          title: Item name
+          type: string
+          required: true
+          description: Name of the item, e.g. Buffet.
+
+  function:
+    - key: startQuote
+      handler: index.startQuote
+    - key: addLineItems
+      handler: index.addLineItems
+    - key: saveLineItem
+      handler: index.saveLineItem
+    - key: setEventDetails
+      handler: index.setEventDetails
+    - key: setQuoteTerms
+      handler: index.setQuoteTerms
+    - key: setClientOptions
+      handler: index.setClientOptions
+    - key: addBuyerFaq
+      handler: index.addBuyerFaq
+    - key: markInternalNames
+      handler: index.markInternalNames
+    - key: getNextQuestions
+      handler: index.getNextQuestions
+    - key: suggestPrice
+      handler: index.suggestPrice
+
+resources:
+  - key: agent-prompts
+    path: prompts
+
+permissions:
+  scopes:
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000

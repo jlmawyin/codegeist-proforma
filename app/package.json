@@ -1,0 +1,15 @@
+{
+  "name": "quote-copilot",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Two Rovo agents on one approved offer: a quote builder for sellers and an expert seller for buyers.",
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\""
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@forge/api": "^8.6.0",
+    "@forge/kvs": "^2.1.4"
+  }
+}
