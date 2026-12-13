@@ -2,10 +2,13 @@ modules:
   rovo:agent:
     - key: quote-builder
       name: Quote Builder
-      description: Interviews the seller and builds a complete, priced proposal. The app decides what is missing and does all the math; the agent never sets prices.
+      description: Interviews the seller and builds a complete, priced proposal. The
+        app decides what is missing and does all the math; the agent never sets
+        prices.
       prompt: resource:agent-prompts;quote-builder.md
       conversationStarters:
-        - "Create a proposal: wedding, 100 guests, photographer, buffet, band, DJ"
+        - "Create a proposal: wedding, 100 guests, photographer, buffet, band,
+          DJ"
         - What is still missing in my current proposal?
       actions:
         - start-quote
@@ -27,7 +30,9 @@ modules:
       name: Start a quote
       function: startQuote
       actionVerb: CREATE
-      description: Starts a new draft proposal for the seller from an event and a list of item names. Never pass prices here. Returns the quote id and the questions the app needs answered next.
+      description: Starts a new draft proposal for the seller from an event and a list
+        of item names. Never pass prices here. Returns the quote id and the
+        questions the app needs answered next.
       inputs:
         eventType:
           title: Event type
@@ -53,7 +58,8 @@ modules:
           title: Item names
           type: string
           required: false
-          description: Comma-separated names of the services or products the seller listed, without prices.
+          description: Comma-separated names of the services or products the seller
+            listed, without prices.
         businessName:
           title: Seller business name
           type: string
@@ -64,7 +70,8 @@ modules:
       name: Add line items
       function: addLineItems
       actionVerb: UPDATE
-      description: Adds more services or products (names only, no prices) to the seller's current quote.
+      description: Adds more services or products (names only, no prices) to the
+        seller's current quote.
       inputs:
         items:
           title: Item names
@@ -81,7 +88,9 @@ modules:
       name: Save line item
       function: saveLineItem
       actionVerb: UPDATE
-      description: Saves what the seller said about one item (price, pricing basis, quantity, inclusions, exclusions). The app calculates the line total. Use only prices the seller gave or confirmed.
+      description: Saves what the seller said about one item (price, pricing basis,
+        quantity, inclusions, exclusions). The app calculates the line total.
+        Use only prices the seller gave or confirmed.
       inputs:
         itemName:
           title: Item name
@@ -102,7 +111,8 @@ modules:
           title: Quantity
           type: number
           required: false
-          description: Hours or units, if the seller said it. Per-guest items use the guest count automatically.
+          description: Hours or units, if the seller said it. Per-guest items use the
+            guest count automatically.
         includes:
           title: Included
           type: string
@@ -112,17 +122,20 @@ modules:
           title: Not included
           type: string
           required: false
-          description: What is not included, separated by semicolons. Use nothing if the seller said there are no exclusions.
+          description: What is not included, separated by semicolons. Use nothing if the
+            seller said there are no exclusions.
         confirmedFromQuote:
           title: Confirmed from quote
           type: string
           required: false
-          description: Quote id of the approved quote whose price the seller just confirmed, e.g. Q-0900.
+          description: Quote id of the approved quote whose price the seller just
+            confirmed, e.g. Q-0900.
         internalSupplier:
           title: Internal supplier
           type: string
           required: false
-          description: Supplier name the seller wants kept private. It is never shown to the client.
+          description: Supplier name the seller wants kept private. It is never shown to
+            the client.
         quoteId:
           title: Quote id
           type: string
@@ -133,7 +146,8 @@ modules:
       name: Set event details
       function: setEventDetails
       actionVerb: UPDATE
-      description: Saves client name, event type, event date or guest count for the current quote.
+      description: Saves client name, event type, event date or guest count for the
+        current quote.
       inputs:
         clientName:
           title: Client name
@@ -170,7 +184,8 @@ modules:
       name: Set quote terms
       function: setQuoteTerms
       actionVerb: UPDATE
-      description: Saves the seller's terms - deposit, installments, payment schedule, validity, tax, change and cancellation policies, discount.
+      description: Saves the seller's terms - deposit, installments, payment schedule,
+        validity, tax, change and cancellation policies, discount.
       inputs:
         depositRate:
           title: Deposit percent
@@ -227,7 +242,9 @@ modules:
       name: Set client options
       function: setClientOptions
       actionVerb: UPDATE
-      description: Saves which alternatives the client can choose (pick one, e.g. band or DJ) or optional extras. Call with noOptions=true if the package is fixed.
+      description: Saves which alternatives the client can choose (pick one, e.g. band
+        or DJ) or optional extras. Call with noOptions=true if the package is
+        fixed.
       inputs:
         groupName:
           title: Choice name
@@ -264,7 +281,8 @@ modules:
       name: Add buyer FAQ
       function: addBuyerFaq
       actionVerb: UPDATE
-      description: Saves a question buyers usually ask together with the seller's own answer.
+      description: Saves a question buyers usually ask together with the seller's own
+        answer.
       inputs:
         question:
           title: Question
@@ -286,7 +304,8 @@ modules:
       name: Mark internal names
       function: markInternalNames
       actionVerb: UPDATE
-      description: Records supplier, staff or internal names that must never appear in client-facing text. The pre-send audit blocks them.
+      description: Records supplier, staff or internal names that must never appear in
+        client-facing text. The pre-send audit blocks them.
       inputs:
         names:
           title: Names
@@ -303,7 +322,8 @@ modules:
       name: Get next questions
       function: getNextQuestions
       actionVerb: GET
-      description: Returns what the app still needs for the current quote (next three questions), plus the figures the app has calculated so far.
+      description: Returns what the app still needs for the current quote (next three
+        questions), plus the figures the app has calculated so far.
       inputs:
         quoteId:
           title: Quote id
@@ -315,7 +335,9 @@ modules:
       name: Suggest price from approved quotes
       function: suggestPrice
       actionVerb: GET
-      description: Looks up the price the seller used for an item in previously approved quotes. The result must be confirmed by the seller before it is saved.
+      description: Looks up the price the seller used for an item in previously
+        approved quotes. The result must be confirmed by the seller before it is
+        saved.
       inputs:
         itemName:
           title: Item name
@@ -327,7 +349,9 @@ modules:
       name: Check quote before sending
       function: checkQuote
       actionVerb: GET
-      description: Runs the app's checks without publishing - missing required data, figures that do not match the engine, stale dates, repeated conditions and leaked internal names.
+      description: Runs the app's checks without publishing - missing required data,
+        figures that do not match the engine, stale dates, repeated conditions
+        and leaked internal names.
       inputs:
         quoteId:
           title: Quote id
@@ -339,13 +363,15 @@ modules:
       name: Publish quote to Confluence
       function: publishQuote
       actionVerb: CREATE
-      description: Publishes the complete quote as a Confluence page awaiting the seller's approval. Blocked if data is missing or any check fails.
+      description: Publishes the complete quote as a Confluence page awaiting the
+        seller's approval. Blocked if data is missing or any check fails.
       inputs:
         spaceKey:
           title: Confluence space key
           type: string
           required: false
-          description: Key of the space for proposals. Leave empty to use the current or last used space.
+          description: Key of the space for proposals. Leave empty to use the current or
+            last used space.
         quoteId:
           title: Quote id
           type: string
@@ -356,7 +382,9 @@ modules:
       name: Approve published quote
       function: approveQuote
       actionVerb: UPDATE
-      description: Marks a published quote as approved by the seller, only when the seller explicitly says so. Approved quotes become the offer buyers can ask about.
+      description: Marks a published quote as approved by the seller, only when the
+        seller explicitly says so. Approved quotes become the offer buyers can
+        ask about.
       inputs:
         quoteId:
           title: Quote id
@@ -406,4 +434,4 @@ permissions:
 app:
   runtime:
     name: nodejs22.x
-  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  id: ari:cloud:ecosystem::app/ed953895-71c2-40af-9d74-53992f96a9f3

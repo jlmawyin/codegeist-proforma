@@ -9,3 +9,8 @@
 - **App compatibility (30-oct-2026): las apps multi-producto (Jira + Confluence) solo se pueden listar en Marketplace como de pago; no se admiten listados gratuitos.** Una app de un solo producto sí puede ser gratuita.
 - No verificado aún: alcances exactos de Confluence v2 (crear página) y JSM (comentario interno). La página de referencia no devolvió esas secciones.
 - Devpost (codegeist2026.devpost.com) devuelve 403 a lecturas automáticas: las reglas se verificaron en la sesión de origen.
+
+## 13-dic-2026 · despliegue
+- Developer Space `jlmawyin` creado (id c52113b4-e969-47ee-a2de-66df1d0f6037). No admite apps «personales»: la app se registró en el espacio.
+- App «Quote Agents» registrada (`ari:cloud:ecosystem::app/ed953895-71c2-40af-9d74-53992f96a9f3`), desplegada en development (versión 2.0.0, elegible para Runs on Atlassian) e instalada en Confluence de `one-atlas-gzli.atlassian.net` (sitio de prueba activo, vence 2027-03-13).
+- `forge site provision` tardó más que la espera del CLI; volver a ejecutarlo solo muestra el sitio existente.
