@@ -18,6 +18,9 @@ modules:
         - mark-internal-names
         - get-next-questions
         - suggest-price
+        - check-quote
+        - publish-quote
+        - approve-quote
 
   action:
     - key: start-quote
@@ -320,6 +323,47 @@ modules:
           required: true
           description: Name of the item, e.g. Buffet.
 
+    - key: check-quote
+      name: Check quote before sending
+      function: checkQuote
+      actionVerb: GET
+      description: Runs the app's checks without publishing - missing required data, figures that do not match the engine, stale dates, repeated conditions and leaked internal names.
+      inputs:
+        quoteId:
+          title: Quote id
+          type: string
+          required: false
+          description: Leave empty to use the seller's current quote.
+
+    - key: publish-quote
+      name: Publish quote to Confluence
+      function: publishQuote
+      actionVerb: CREATE
+      description: Publishes the complete quote as a Confluence page awaiting the seller's approval. Blocked if data is missing or any check fails.
+      inputs:
+        spaceKey:
+          title: Confluence space key
+          type: string
+          required: false
+          description: Key of the space for proposals. Leave empty to use the current or last used space.
+        quoteId:
+          title: Quote id
+          type: string
+          required: false
+          description: Leave empty to use the seller's current quote.
+
+    - key: approve-quote
+      name: Approve published quote
+      function: approveQuote
+      actionVerb: UPDATE
+      description: Marks a published quote as approved by the seller, only when the seller explicitly says so. Approved quotes become the offer buyers can ask about.
+      inputs:
+        quoteId:
+          title: Quote id
+          type: string
+          required: false
+          description: Leave empty to use the seller's current quote.
+
   function:
     - key: startQuote
       handler: index.startQuote
@@ -341,6 +385,12 @@ modules:
       handler: index.getNextQuestions
     - key: suggestPrice
       handler: index.suggestPrice
+    - key: checkQuote
+      handler: index.checkQuote
+    - key: publishQuote
+      handler: index.publishQuote
+    - key: approveQuote
+      handler: index.approveQuote
 
 resources:
   - key: agent-prompts
@@ -349,6 +399,9 @@ resources:
 permissions:
   scopes:
     - storage:app
+    - read:space:confluence
+    - read:page:confluence
+    - write:page:confluence
 
 app:
   runtime:

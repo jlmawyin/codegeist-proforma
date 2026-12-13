@@ -53,3 +53,11 @@ export async function listApproved(limit = 50) {
   } while (cursor && out.length < limit);
   return out;
 }
+
+export async function getSellerSpace(accountId) {
+  return kvs.get(`seller:${accountId}:space`);
+}
+
+export async function setSellerSpace(accountId, spaceKey) {
+  await kvs.set(`seller:${accountId}:space`, spaceKey);
+}

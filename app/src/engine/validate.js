@@ -55,6 +55,7 @@ export function approvedSets(quote) {
     const date = parseISODate(d);
     if (date) { addPlain(date.getUTCDate()); addPlain(date.getUTCMonth() + 1); addPlain(date.getUTCFullYear()); }
   }
+  for (const n of numbersIn(quote.id)) addPlain(n);   // the quote reference itself, e.g. Q-1001
   for (const text of sellerTexts(quote)) {
     for (const n of numbersIn(text)) { addPlain(n); money.add(n); percents.add(n); }
   }
