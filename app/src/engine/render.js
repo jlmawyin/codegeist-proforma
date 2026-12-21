@@ -29,7 +29,7 @@ export function renderQuote(quote) {
   const st = STATUS[quote.status] || STATUS.draft;
 
   html.push(`<p><ac:structured-macro ac:name="status"><ac:parameter ac:name="colour">${st.colour}</ac:parameter><ac:parameter ac:name="title">${esc(st.title)}</ac:parameter></ac:structured-macro></p>`);
-  p(`${quote.business.name ? quote.business.name + ' - ' : ''}proposal ${quote.id} for ${quote.client.name}.`);
+  p(`${quote.business.name ? quote.business.name + ': p' : 'P'}roposal ${quote.id} for ${quote.client.name}.`);
   p(`${quote.event.type} on ${quote.event.date} for ${quote.event.guests} guests.`);
 
   h('What is included');
@@ -57,6 +57,17 @@ export function renderQuote(quote) {
       p(g.mode === 'one'
         ? `${g.name}: choose one of ${names.join(' or ')}. Included by default: ${names[0] && itemById(quote, g.defaults?.[0])?.name || names[0]}.`
         : `${g.name}: optional extras - ${names.join(', ')}.`);
+    }
+    for (const g of quote.optionGroups) {
+      for (const id of g.itemIds) {
+        if (t.lines.some(l => l.id === id)) continue;   // already described above
+        const item = itemById(quote, id);
+        html.push(`<h3>${esc(item.name)} (option)</h3>`); text.push(item.name);
+        const qty = item.pricing === 'per-guest' ? quote.event.guests : (item.quantity ?? 1);
+        p(`${money(item.unitPrice)} ${PRICING[item.pricing]?.label || ''}${item.pricing === 'flat' ? '' : ` x ${qty}`}.`);
+        if (item.includes?.length) { text.push('Includes: ' + item.includes.join('; ')); html.push(`<p><strong>Includes:</strong></p><ul>${item.includes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`); }
+        p(item.excludes?.length ? `Not included: ${item.excludes.join('; ')}.` : 'Not included: no exclusions.');
+      }
     }
     table(['Option', 'Total'], alts.map(a => [a.label, money(a.totals.total)]));
   }
