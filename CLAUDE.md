@@ -19,7 +19,7 @@ App Forge para **Codegeist 2026** (Atlassian, Devpost): la «proforma inteligent
 - No leer archivos `.env` ni escribir tokens o contraseñas. **Jorge hace `forge login` él mismo.**
 - `forge site provision` solo con confirmación explícita de Jorge (un solo sitio de prueba activo, 90 días).
 - Formularios, publicaciones, envío al Marketplace y envío en Devpost: **Jorge los hace o los aprueba por escrito**.
-- Remoto: GitHub privado `jlmawyin/codegeist-proforma` (Jorge lo pidió el 21-dic para revisar en línea). Hacerlo público solo si Jorge lo decide.
+- Remoto: GitHub **público** `jlmawyin/codegeist-proforma` (Jorge lo decidió el 21-dic). Los commits usan el correo noreply de GitHub; no subir rutas locales, datos personales ni notas de otros proyectos.
 - No tocar carpetas fuera de este repositorio.
 
 ## Estructura
