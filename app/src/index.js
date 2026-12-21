@@ -3,9 +3,11 @@ import * as store from './store.js';
 import { makeBuilder } from './builder.js';
 import { makePublisher } from './publisher.js';
 import * as confluence from './confluence.js';
+import { makeSeller } from './seller.js';
 
 const builder = makeBuilder(store);
 const publisher = makePublisher(store, confluence);
+const seller = makeSeller(store, confluence);
 
 export const startQuote = (payload, context) => builder.startQuote(payload, context);
 export const addLineItems = (payload, context) => builder.addLineItems(payload, context);
@@ -20,3 +22,10 @@ export const suggestPrice = (payload, context) => builder.suggestPrice(payload, 
 export const checkQuote = (payload, context) => publisher.checkQuote(payload, context);
 export const publishQuote = (payload, context) => publisher.publishQuote(payload, context);
 export const approveQuote = (payload, context) => publisher.approveQuote(payload, context);
+export const getApprovedOffer = (payload, context) => seller.getApprovedOffer(payload, context);
+export const priceForSelection = (payload, context) => seller.priceForSelection(payload, context);
+export const verifyAnswer = (payload, context) => seller.verifyAnswer(payload, context);
+export const askSeller = (payload, context) => seller.askSeller(payload, context);
+export const saveClientChoice = (payload, context) => seller.saveClientChoice(payload, context);
+export const listBuyerQuestions = (payload, context) => seller.listBuyerQuestions(payload, context);
+export const answerBuyerQuestion = (payload, context) => seller.answerBuyerQuestion(payload, context);

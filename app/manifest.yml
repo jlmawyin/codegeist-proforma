@@ -24,6 +24,47 @@ modules:
         - check-quote
         - publish-quote
         - approve-quote
+        - list-buyer-questions
+        - answer-buyer-question
+    - key: expert-seller
+      name: Expert Seller
+      description: Explains an approved proposal to buyers with exact, app-calculated figures. Never negotiates or invents; sends unknown questions back to the seller.
+      prompt: resource:agent-prompts;expert-seller.md
+      conversationStarters:
+        - What is included in proposal Q-1001?
+        - "Q-1001: how much do we save with the DJ instead of the band?"
+        - "Q-1001: can we bring our own wine?"
+      actions:
+        - get-approved-offer
+        - price-for-selection
+        - verify-answer
+        - ask-seller
+        - save-client-choice
+
+  rovo:mcp:
+    - key: quote-agents-mcp
+      name: Quote Agents
+      tools:
+        - start-quote
+        - add-line-items
+        - save-line-item
+        - set-event-details
+        - set-quote-terms
+        - set-client-options
+        - add-buyer-faq
+        - mark-internal-names
+        - get-next-questions
+        - suggest-price
+        - check-quote
+        - publish-quote
+        - approve-quote
+        - list-buyer-questions
+        - answer-buyer-question
+        - get-approved-offer
+        - price-for-selection
+        - verify-answer
+        - ask-seller
+        - save-client-choice
 
   action:
     - key: start-quote
@@ -392,6 +433,135 @@ modules:
           required: false
           description: Leave empty to use the seller's current quote.
 
+    - key: get-approved-offer
+      name: Get approved offer
+      function: getApprovedOffer
+      actionVerb: GET
+      description: Returns an approved proposal as the buyer may see it - items, inclusions, exclusions, client choices, totals per option, payments, policies and FAQs. All figures are calculated by the app.
+      inputs:
+        quoteId:
+          title: Proposal reference
+          type: string
+          required: true
+          description: Proposal reference printed on the proposal, e.g. Q-1001.
+
+    - key: price-for-selection
+      name: Price a combination of choices
+      function: priceForSelection
+      actionVerb: GET
+      description: Calculates the exact total, tax, deposit and installments for a combination of the proposal's client choices, for example the DJ instead of the band.
+      inputs:
+        quoteId:
+          title: Proposal reference
+          type: string
+          required: true
+          description: Proposal reference printed on the proposal, e.g. Q-1001.
+        choices:
+          title: Choices
+          type: string
+          required: true
+          description: "Chosen items separated by semicolons, optionally prefixed by the choice name, e.g. 'Music: DJ'."
+
+    - key: verify-answer
+      name: Verify figures in an answer
+      function: verifyAnswer
+      actionVerb: GET
+      description: Checks that every figure in a draft answer matches the approved proposal. Call before sending any answer with numbers.
+      inputs:
+        quoteId:
+          title: Proposal reference
+          type: string
+          required: true
+          description: Proposal reference printed on the proposal, e.g. Q-1001.
+        draftAnswer:
+          title: Draft answer
+          type: string
+          required: true
+          description: The full text of the answer you are about to send.
+
+    - key: ask-seller
+      name: Ask the seller
+      function: askSeller
+      actionVerb: CREATE
+      description: Sends a buyer question the approved proposal does not answer (or a request to change, discount or add something) to the seller as an open question.
+      inputs:
+        quoteId:
+          title: Proposal reference
+          type: string
+          required: true
+          description: Proposal reference printed on the proposal, e.g. Q-1001.
+        question:
+          title: Question
+          type: string
+          required: true
+          description: Self-contained question for the seller, in the buyer's words.
+        buyerName:
+          title: Buyer name
+          type: string
+          required: false
+          description: Buyer name, if given.
+        summary:
+          title: Context summary
+          type: string
+          required: false
+          description: One or two sentences of context for the seller.
+
+    - key: save-client-choice
+      name: Save client choice
+      function: saveClientChoice
+      actionVerb: UPDATE
+      description: Saves the option the buyer decided on (for example the DJ instead of the band) and returns its total, so the seller sees it.
+      inputs:
+        quoteId:
+          title: Proposal reference
+          type: string
+          required: true
+          description: Proposal reference printed on the proposal, e.g. Q-1001.
+        choices:
+          title: Choices
+          type: string
+          required: true
+          description: Chosen items separated by semicolons.
+        buyerName:
+          title: Buyer name
+          type: string
+          required: false
+          description: Buyer name, if given.
+
+    - key: list-buyer-questions
+      name: List buyer questions
+      function: listBuyerQuestions
+      actionVerb: GET
+      description: Lists open questions buyers asked about the seller's proposal and the option the client chose.
+      inputs:
+        quoteId:
+          title: Quote id
+          type: string
+          required: false
+          description: Leave empty to use the seller's current quote.
+
+    - key: answer-buyer-question
+      name: Answer buyer question
+      function: answerBuyerQuestion
+      actionVerb: UPDATE
+      description: Records the seller's answer to a buyer question. Only if the seller explicitly approves (addToOffer true) it becomes part of the offer for future buyers.
+      inputs:
+        questionId:
+          title: Question id
+          type: string
+          required: true
+          description: Id like BQ-1001-1 from list-buyer-questions.
+        answer:
+          title: Seller answer
+          type: string
+          required: true
+          description: The seller's answer, in the seller's words.
+        addToOffer:
+          title: Add to offer
+          type: boolean
+          required: false
+          description: True only if the seller explicitly said this answer should be part of the offer for all buyers.
+
   function:
     - key: startQuote
       handler: index.startQuote
@@ -419,6 +589,20 @@ modules:
       handler: index.publishQuote
     - key: approveQuote
       handler: index.approveQuote
+    - key: getApprovedOffer
+      handler: index.getApprovedOffer
+    - key: priceForSelection
+      handler: index.priceForSelection
+    - key: verifyAnswer
+      handler: index.verifyAnswer
+    - key: askSeller
+      handler: index.askSeller
+    - key: saveClientChoice
+      handler: index.saveClientChoice
+    - key: listBuyerQuestions
+      handler: index.listBuyerQuestions
+    - key: answerBuyerQuestion
+      handler: index.answerBuyerQuestion
 
 resources:
   - key: agent-prompts

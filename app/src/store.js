@@ -61,3 +61,35 @@ export async function getSellerSpace(accountId) {
 export async function setSellerSpace(accountId, spaceKey) {
   await kvs.set(`seller:${accountId}:space`, spaceKey);
 }
+
+// Buyer questions: question:<quoteId>:<n>, id "BQ-<number>-<n>" (e.g. BQ-1001-2)
+const questionKey = (quoteId, n) => `question:${quoteId}:${n}`;
+
+export async function saveQuestion(q) {
+  if (!q.id) {
+    const n = Number((await kvs.get(`qcounter:${q.quoteId}`)) || 0) + 1;
+    await kvs.set(`qcounter:${q.quoteId}`, n);
+    q.id = `BQ-${q.quoteId.replace(/^Q-/, '')}-${n}`;
+    q.n = n;
+  }
+  await kvs.set(questionKey(q.quoteId, q.n), q);
+  return q;
+}
+
+export async function loadQuestion(id) {
+  const m = /^BQ-(\d+)-(\d+)$/i.exec(String(id || '').trim());
+  return m ? (await kvs.get(questionKey(`Q-${m[1]}`, Number(m[2])))) ?? null : null;
+}
+
+export async function listQuestions(quoteId) {
+  const page = await kvs.query().where('key', WhereConditions.beginsWith(`question:${quoteId}:`)).limit(50).getMany();
+  return page.results.map(r => r.value).sort((a, b) => a.n - b.n);
+}
+
+export async function saveChoice(quoteId, choice) {
+  await kvs.set(`choice:${quoteId}`, choice);
+}
+
+export async function getChoice(quoteId) {
+  return kvs.get(`choice:${quoteId}`);
+}
