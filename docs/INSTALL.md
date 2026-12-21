@@ -1,0 +1,49 @@
+# Quote Agents – installation and setup
+
+Quote Agents is a Forge app for Confluence with two Rovo agents that work on the same approved offer:
+
+- **Quote Builder** (for sellers) interviews the seller, lets the app decide what is still missing, and publishes a complete proposal as a Confluence page that waits for the seller's approval.
+- **Expert Seller** (for buyers, or for the seller drafting replies to a buyer) explains an approved proposal with exact, app-calculated figures. It never negotiates. Questions the offer does not answer go back to the seller.
+
+All amounts are calculated by a deterministic engine inside a Forge function. The AI never sets or computes a price.
+
+## Requirements
+- A Confluence Cloud site with **Rovo** enabled (Rovo chat available in Confluence).
+- Permission to install apps on the site (site or Confluence admin).
+- At least one Confluence space where proposals will be published (for example a "Sales" space).
+
+## Install
+1. Open the installation link: `INSTALL_LINK_HERE`
+2. Choose your site and **Confluence**, then accept the requested permissions:
+   - `storage:app`: stores quotes, buyer questions and choices in Forge storage, on Atlassian.
+   - `read:space:confluence`: finds the space you choose for proposals.
+   - `read:page:confluence` and `write:page:confluence`: create and update the proposal page.
+3. The app runs entirely on Atlassian (Forge). It makes no external calls and uses no third-party AI.
+
+## Try it in 5 minutes
+1. In Confluence, open **Rovo chat** (top bar), open the agent picker and choose **Quote Builder**.
+2. Type: `Create a proposal for a wedding reception for 100 guests: photographer, buffet, band and DJ.`
+   Rovo asks you to confirm each action that saves data. The app creates quote `Q-xxxx` and asks the first three things it still needs.
+3. Answer with your own prices and details. For example:
+   - `Client: Ana & Leo. Date: 2027-03-20. The buffet is $28 per guest. The photographer is a flat fee of $1,200.`
+     The app replies with its own math: `$28 per guest x 100 = $2,800`.
+   - `Photographer includes 8 hours of coverage; online gallery. Not included: printed album. Buffet includes three mains; dessert table. Not included: alcohol. Band: flat $2,400, includes 3 sets; sound system, nothing excluded. DJ: $150 per hour for 5 hours, includes lights, nothing excluded.`
+   - `The client picks one for Music: Band or DJ, Band by default. 30% deposit, 2 installments, valid 15 days, sales tax 8%. Changes: guest count up to 14 days before. Cancellation: deposit refunded more than 60 days before, minus a fee.`
+   - Three buyer FAQs with your answers (dietary restrictions, setup time, overtime).
+4. When the app says the data is complete, say `Check it and publish it to the Confluence space <KEY>`. The app runs three gates first:
+   - every required item is present;
+   - every figure on the page matches the engine;
+   - the pre-send audit finds no stale dates, repeated conditions or internal names (try `Mark Rivera Catering as an internal name` and then use it in an answer to see the audit block it).
+5. Open the page link. It is marked **Awaiting seller approval**. Export it to PDF with Confluence's own export.
+6. Say `Q-xxxx is approved.` The page turns **Approved by seller**, and its prices become suggestions for future quotes. The agent can propose "you charged $28 per guest in Q-xxxx, keep it?", but never sets a price itself.
+7. Switch the agent to **Expert Seller** and ask as a buyer: `For proposal Q-xxxx: how much do we save with the DJ instead of the band? Can we bring our own wine?`
+   - The savings and totals come from the app. The agent checks its own draft with `verify-answer` before replying.
+   - The wine question is not in the offer, so it goes to the seller as an open question. The agent does not guess.
+8. Back in **Quote Builder**: `Any buyer questions?`, then answer one and say it should be part of the offer. The answer is added to the approved page, and from then on the Expert Seller knows it. **The agent only learns what the seller approves.**
+
+## Rovo MCP server
+The app also declares a `rovo:mcp` server named **Quote Agents** that exposes the same 20 actions as tools. Site admins can use these tools from agents built in Rovo Studio, for example a Jira Service Management help center agent.
+
+## Notes
+- Quotes are scoped to the seller who created them. Another user cannot edit or answer questions on them. Buyers can only read **approved** offers.
+- Remove the app from **Confluence settings → Manage apps**. What happens to the app's Forge storage after that follows Atlassian's Forge data retention rules.

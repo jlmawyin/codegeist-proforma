@@ -14,3 +14,15 @@
 - Developer Space `jlmawyin` creado (id c52113b4-e969-47ee-a2de-66df1d0f6037). No admite apps «personales»: la app se registró en el espacio.
 - App «Quote Agents» registrada (`ari:cloud:ecosystem::app/ed953895-71c2-40af-9d74-53992f96a9f3`), desplegada en development (versión 2.0.0, elegible para Runs on Atlassian) e instalada en Confluence de `one-atlas-gzli.atlassian.net` (sitio de prueba activo, vence 2027-03-13).
 - `forge site provision` tardó más que la espera del CLI; volver a ejecutarlo solo muestra el sitio existente.
+
+## 21-dic-2026 — prueba en vivo completa (sitio one-atlas-gzli, entorno development)
+- Quote Builder en Rovo chat (Confluence): Q-1001 boda 100 invitados. Preguntó de 3 en 3; cada guardado pidió "Please review / Confirm".
+- Cifras de la app en vivo = pruebas locales: subtotal $6,400, impuesto 8 % $512, total $6,912, depósito $2,073.60, 2 cuotas de $2,419.20, DJ $5,130 (ahorro $1,782).
+- publish-quote creó la página en el espacio MAR (id 4882435) con estado "Awaiting seller approval"; approve-quote la pasó a "Approved by seller".
+- Expert Seller: dio ahorro $1,782 y totales correctos; la pregunta del vino fue a ask-seller (BQ-1001-1).
+- Circuito de conocimiento: Quote Builder listó BQ-1001-1, el vendedor respondió con addToOffer=true y la FAQ apareció en la página aprobada.
+- Rovo respondió en español por el idioma de la cuenta: para el video, poner el perfil en inglés.
+- No comprobado en vivo: si Expert Seller llama de verdad a verify-answer (acción GET, sin tarjeta de confirmación y sin logs).
+- JSM: el ajuste "Agente Rovo" del centro de ayuda muestra "No agents found"; solo admite agentes creados en Studio y solo para clientes con cuenta Atlassian. Plan B (Expert Seller en Rovo chat) es el principal.
+- Producción: desplegado 21-dic (v2.0.0 en production). Distribución: "Not sharing"; para el enlace hay que editar los controles de distribución (formulario de Jorge).
+- Forge CLI 16.1 se instala pero no arranca con Node 24.15 (pide ^24.22.1); se volvió a 14.2.
