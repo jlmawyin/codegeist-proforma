@@ -26,3 +26,4 @@
 - JSM: el ajuste "Agente Rovo" del centro de ayuda muestra "No agents found"; solo admite agentes creados en Studio y solo para clientes con cuenta Atlassian. Plan B (Expert Seller en Rovo chat) es el principal.
 - Producción: desplegado 21-dic (v2.0.0 en production). Distribución: "Not sharing"; para el enlace hay que editar los controles de distribución (formulario de Jorge).
 - Forge CLI 16.1 se instala pero no arranca con Node 24.15 (pide ^24.22.1); se volvió a 14.2.
+- 21-dic: distribución en «Sharing with anyone» con producto Confluence. Se usaron empresa somospanas.com, soporte hola@somospanas.com, la privacidad y los términos en GitHub, y la casilla «sí guarda datos personales» (por los ID de cuenta de Atlassian). Jorge lo autorizó por escrito. El enlace de instalación se generó y está en docs/INSTALL.md.
