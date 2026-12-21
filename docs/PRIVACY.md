@@ -2,7 +2,7 @@
 
 _Last updated: December 21, 2026_
 
-Quote Agents is a Forge app for Atlassian Confluence built by Jorge Mawyín as an entry for Codegeist 2026.
+Quote Agents is a Forge app for Atlassian Confluence built by Jorge Mawyín (somospanas.com) as an entry for Codegeist 2026.
 
 ## What the app stores
 All data is stored in Atlassian Forge storage for the site where the app is installed. Nothing is sent outside Atlassian.
@@ -18,4 +18,4 @@ All data is stored in Atlassian Forge storage for the site where the app is inst
 Data stays in the site's Forge storage while the app is installed. After uninstallation, Atlassian handles the app's storage according to its Forge data retention rules. To delete specific data earlier, contact us.
 
 ## Contact
-For questions or deletion requests: SUPPORT_CONTACT_HERE
+For questions or deletion requests: hola@somospanas.com

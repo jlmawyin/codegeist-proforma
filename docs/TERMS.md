@@ -8,4 +8,4 @@ _Last updated: December 21, 2026_
 4. To the maximum extent permitted by law, the author is not liable for any damages arising from the use of the app.
 5. Use of Atlassian products is governed by Atlassian's own terms.
 
-Contact: SUPPORT_CONTACT_HERE
+Contact: hola@somospanas.com
