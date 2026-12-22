@@ -1,5 +1,5 @@
 // Pre-send audit: stale dates, repeated conditions and leaked internal names.
-import { parseISODate, validity } from './quote.js';
+import { combinations, formatMoney, parseISODate, totals, validity } from './quote.js';
 import { sellerTexts } from './validate.js';
 
 const MONTH_NAMES = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
@@ -108,8 +108,16 @@ export function internalLeaks(quote, clientTexts = sellerTexts(quote)) {
   return issues;
 }
 
+// No combination the client can choose may end up free or negative because of the discount.
+export function excessiveDiscount(quote) {
+  if (!quote.discount) return [];
+  const lowest = Math.min(...combinations(quote).map(sel => totals(quote, sel).subtotal));
+  return quote.discount < lowest ? [] : [{ check: 'discount', detail: `The discount (${formatMoney(quote, quote.discount)}) is not smaller than the lowest subtotal the client can choose (${formatMoney(quote, lowest)}).` }];
+}
+
 export function audit(quote, todayISO, extraClientTexts = []) {
   const issues = [
+    ...excessiveDiscount(quote),
     ...staleDates(quote, todayISO),
     ...repeatedConditions(quote),
     ...internalLeaks(quote, [...sellerTexts(quote), ...extraClientTexts])

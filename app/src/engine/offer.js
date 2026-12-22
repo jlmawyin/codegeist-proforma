@@ -1,6 +1,6 @@
 // Buyer-facing view of an APPROVED offer. Figures are pre-formatted by the engine so the agent
 // can only copy them; internal names, suppliers, history and seller ids never leave this function.
-import { totals, alternatives, validity, formatMoney, percent, PRICING, itemById, findItem, slug } from './quote.js';
+import { totals, alternatives, validity, formatMoney, percent, PRICING, itemById, findItem, slug, effectiveQuantity } from './quote.js';
 
 export function publicOffer(quote) {
   const money = n => formatMoney(quote, n);
@@ -26,7 +26,7 @@ export function publicOffer(quote) {
       rule: g.mode === 'one' ? 'pick exactly one' : 'optional extras',
       items: g.itemIds.map(id => {
         const it = itemById(quote, id);
-        const qty = it.pricing === 'per-guest' ? quote.event.guests : (it.quantity ?? 1);
+        const qty = effectiveQuantity(quote, it);
         return `${it.name}: ${money(it.unitPrice)} ${PRICING[it.pricing]?.label || ''}${it.pricing === 'flat' ? '' : ` x ${qty}`}`;
       }),
       includedByDefault: (g.defaults || []).map(id => itemById(quote, id)?.name).filter(Boolean)

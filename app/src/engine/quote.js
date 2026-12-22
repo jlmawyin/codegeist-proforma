@@ -14,7 +14,7 @@ export const PRICING = {
 export function slug(text) {
   return String(text || '')
     .normalize('NFD').replace(/[̀-ͯ]/g, '')
-    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
+    .toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-+|-+$/g, '')
     .slice(0, 40) || 'item';
 }
 
@@ -58,10 +58,11 @@ export function findItem(quote, nameOrId) {
 }
 
 // Quantity the engine uses: per-guest items follow the guest count unless the seller set one.
+// A flat fee is charged once: "flat $1,200, 8 hours of coverage" must never become 8 x $1,200.
 export function effectiveQuantity(quote, item) {
+  if (item.pricing === 'flat') return 1;
   if (item.quantity != null) return Number(item.quantity);
   if (item.pricing === 'per-guest' && quote.event.guests != null) return Number(quote.event.guests);
-  if (item.pricing === 'flat') return 1;
   return null;
 }
 
@@ -149,6 +150,28 @@ export function alternatives(quote) {
   return out;
 }
 
+// Every combination of client choices, up to a limit (the default selection always comes first).
+export function combinations(quote, limit = 512) {
+  let out = [{}];
+  for (const g of quote.optionGroups) {
+    const defaults = (g.defaults || []).filter(id => g.itemIds.includes(id));
+    let picks;
+    if (g.mode === 'one') {
+      picks = [defaults, ...g.itemIds.filter(id => !defaults.includes(id)).map(id => [id])];
+    } else {
+      picks = [[]];
+      for (const id of g.itemIds) {
+        if (picks.length * 2 >= limit) break;
+        picks = picks.concat(picks.map(p => [...p, id]));
+      }
+      picks = [defaults, ...picks];
+    }
+    if (out.length * picks.length > limit) break;   // remaining groups keep their defaults
+    out = out.flatMap(sel => picks.map(p => ({ ...sel, [g.id]: p })));
+  }
+  return out;
+}
+
 export function parseISODate(s) {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s || ''));
   if (!m) return null;
@@ -188,4 +211,5 @@ export function formatMoney(quote, n) {
   return round2(n) < 0 ? `-${sym}${formatAmount(-n)}` : `${sym}${formatAmount(n)}`;
 }
 
-export const percent = rate => `${formatAmount(round2(Number(rate) * 100))}%`;
+// Up to 4 decimals so a rate such as 8.875% is shown exactly as it is applied.
+export const percent = rate => `${Number((Number(rate) * 100).toFixed(4))}%`;

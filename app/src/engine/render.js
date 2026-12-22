@@ -1,12 +1,13 @@
 // Renders a quote as a Confluence page (storage format). Every figure comes from the engine.
 // Also returns the plain client-facing text so the validator and audit can check exactly what is published.
-import { totals, alternatives, validity, formatMoney, percent, PRICING, itemById } from './quote.js';
+import { totals, alternatives, validity, formatMoney, percent, PRICING, itemById, effectiveQuantity } from './quote.js';
 
 const esc = s => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 const STATUS = {
   'pending-approval': { colour: 'Yellow', title: 'Awaiting seller approval' },
   approved: { colour: 'Green', title: 'Approved by seller' },
+  revision: { colour: 'Grey', title: 'Being revised by seller' },
   draft: { colour: 'Grey', title: 'Draft' }
 };
 
@@ -63,7 +64,7 @@ export function renderQuote(quote) {
         if (t.lines.some(l => l.id === id)) continue;   // already described above
         const item = itemById(quote, id);
         html.push(`<h3>${esc(item.name)} (option)</h3>`); text.push(item.name);
-        const qty = item.pricing === 'per-guest' ? quote.event.guests : (item.quantity ?? 1);
+        const qty = effectiveQuantity(quote, item);
         p(`${money(item.unitPrice)} ${PRICING[item.pricing]?.label || ''}${item.pricing === 'flat' ? '' : ` x ${qty}`}.`);
         if (item.includes?.length) { text.push('Includes: ' + item.includes.join('; ')); html.push(`<p><strong>Includes:</strong></p><ul>${item.includes.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`); }
         p(item.excludes?.length ? `Not included: ${item.excludes.join('; ')}.` : 'Not included: no exclusions.');

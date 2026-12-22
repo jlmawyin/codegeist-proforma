@@ -87,7 +87,7 @@ test('audit flags stale dates, repeated conditions and internal names', () => {
 
 test('input parsing is strict', () => {
   assert.equal(parseRate('30%'), 0.3);
-  assert.equal(parseRate(0.08), 0.08);
+  assert.equal(parseRate(8), 0.08);
   assert.equal(parseMoney('$1,250.50'), 1250.5);
   assert.deepEqual(parseList('nothing'), []);
   assert.throws(() => parseMoney('about thirty'), InputError);

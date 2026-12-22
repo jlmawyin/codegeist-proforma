@@ -1,5 +1,5 @@
 // Number validator: every figure in a text must match the engine or the seller's own words.
-import { alternatives, round2, validity, parseISODate } from './quote.js';
+import { alternatives, combinations, totals, round2, validity, parseISODate } from './quote.js';
 
 export function parseNumber(token) {
   let t = String(token).replace(/[.,]$/, '');
@@ -12,8 +12,21 @@ export function parseNumber(token) {
 
 const NUMBER = /\d[\d.,]*\d|\d/g;
 
+// Each number in a text with what it stands for: money ("$28", "50 dollars"), percent ("8%") or a plain number.
 function numbersIn(text) {
-  return [...String(text ?? '').matchAll(NUMBER)].map(m => parseNumber(m[0])).filter(Number.isFinite);
+  const src = String(text ?? '');
+  const out = [];
+  for (const m of src.matchAll(NUMBER)) {
+    const before = src.slice(Math.max(0, m.index - 4), m.index);
+    const after = src.slice(m.index + m[0].length, m.index + m[0].length + 9);
+    const kind = /\$\s*$|USD\s*$/i.test(before) || /^\s*(USD|dollars?)/i.test(after) ? 'money'
+      : /^\s*(%|percent)/i.test(after) ? 'percent' : 'number';
+    // In a percentage "8.875" is a decimal, never 8,875 written the European way.
+    const n = kind === 'percent' ? round2(Number(m[0].replace(/[.,]$/, '').replace(',', '.'))) : parseNumber(m[0]);
+    if (!Number.isFinite(n)) continue;
+    out.push({ n, text: m[0], kind });
+  }
+  return out;
 }
 
 // Texts written (and later approved) by the seller: numbers inside them are the seller's, not the AI's.
@@ -34,10 +47,10 @@ export function approvedSets(quote) {
   const addMoney = n => { if (Number.isFinite(n)) { money.add(round2(n)); money.add(round2(Math.abs(n))); plain.add(round2(Math.abs(n))); } };
   const addPlain = n => { if (Number.isFinite(n)) plain.add(round2(n)); };
 
-  const alts = alternatives(quote);
-  const def = alts[0].totals;
-  for (const alt of alts) {
-    const t = alt.totals;
+  // Every combination the client can choose, so a total from price-for-selection is always recognised.
+  const all = [...combinations(quote), ...alternatives(quote).map(a => a.selection)].map(sel => totals(quote, sel));
+  const def = totals(quote);
+  for (const t of all) {
     for (const l of t.lines) { addMoney(l.unitPrice); addMoney(l.total); addPlain(l.quantity); }
     [t.subtotal, t.discount, t.base, t.tax, t.total, t.deposit, t.remaining, t.installments.amount, t.installments.last].forEach(addMoney);
     addPlain(t.installments.count);
@@ -46,8 +59,10 @@ export function approvedSets(quote) {
     addMoney(round2(Math.abs(t.base - def.base)));
   }
   const tr = quote.terms;
-  if (tr.taxRate != null) percents.add(round2(tr.taxRate * 100));
-  if (tr.depositRate != null) { percents.add(round2(tr.depositRate * 100)); percents.add(round2((1 - tr.depositRate) * 100)); }
+  // toFixed first: 0.08875 * 100 is 8.874999... in floating point, but the page says 8.875%.
+  const addPercent = rate => percents.add(round2(Number((rate * 100).toFixed(4))));
+  if (tr.taxRate != null) addPercent(tr.taxRate);
+  if (tr.depositRate != null) { addPercent(tr.depositRate); addPercent(1 - tr.depositRate); }
   addPlain(tr.validityDays);
   addPlain(tr.installments);
   addPlain(quote.event.guests);
@@ -55,9 +70,14 @@ export function approvedSets(quote) {
     const date = parseISODate(d);
     if (date) { addPlain(date.getUTCDate()); addPlain(date.getUTCMonth() + 1); addPlain(date.getUTCFullYear()); }
   }
-  for (const n of numbersIn(quote.id)) addPlain(n);   // the quote reference itself, e.g. Q-1001
+  for (const { n } of numbersIn(quote.id)) addPlain(n);   // the quote reference itself, e.g. Q-1001
   for (const text of sellerTexts(quote)) {
-    for (const n of numbersIn(text)) { addPlain(n); money.add(n); percents.add(n); }
+    // "400 edited photos" does not make "$400" an approved amount: a number keeps its meaning.
+    for (const { n, kind } of numbersIn(text)) {
+      addPlain(n);
+      if (kind === 'money') money.add(n);
+      if (kind === 'percent') percents.add(n);
+    }
   }
   for (const p of percents) plain.add(p);
   return { money, plain, percents };
@@ -68,23 +88,17 @@ export function checkNumbers(text, quote) {
   const sets = approvedSets(quote);
   const unknown = [];
   const src = String(text ?? '');
-  for (const m of src.matchAll(NUMBER)) {
-    const n = parseNumber(m[0]);
-    if (!Number.isFinite(n)) continue;
-    const before = src.slice(Math.max(0, m.index - 4), m.index);
-    const after = src.slice(m.index + m[0].length, m.index + m[0].length + 5);
-    const isMoney = /\$\s*$|USD\s*$/i.test(before) || /^\s*(USD|dollars?)/i.test(after);
-    const isPercent = /^\s*(%|percent)/i.test(after);
-    if (isMoney) {
-      if (!sets.money.has(n)) unknown.push({ text: m[0], kind: 'money' });
-    } else if (isPercent) {
-      if (!sets.percents.has(n)) unknown.push({ text: m[0], kind: 'percent' });
+  for (const { n, text: token, kind } of numbersIn(src)) {
+    if (kind === 'money') {
+      if (!sets.money.has(n)) unknown.push({ text: token, kind });
+    } else if (kind === 'percent') {
+      if (!sets.percents.has(n)) unknown.push({ text: token, kind });
     } else {
       if (Number.isInteger(n) && n >= 0 && n <= 12) continue;      // ordinals, small counts
       if (Number.isInteger(n) && n >= 2020 && n <= 2099) continue;  // years (dates are audited separately)
-      if (!sets.plain.has(n)) unknown.push({ text: m[0], kind: 'number' });
+      if (!sets.plain.has(n)) unknown.push({ text: token, kind });
     }
   }
-  const placeholders = /\{\{|\bTBD\b|\[price\]|X{2,}/i.test(src);
+  const placeholders = /\{\{|\bTBD\b|\[price\]|\bX{3,}\b/i.test(src);
   return { valid: unknown.length === 0 && !placeholders, unknown, placeholders };
 }
