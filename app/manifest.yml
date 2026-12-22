@@ -14,6 +14,7 @@ modules:
         - start-quote
         - add-line-items
         - save-line-item
+        - remove-line-item
         - set-event-details
         - set-quote-terms
         - set-client-options
@@ -48,6 +49,7 @@ modules:
         - start-quote
         - add-line-items
         - save-line-item
+        - remove-line-item
         - set-event-details
         - set-quote-terms
         - set-client-options
@@ -152,8 +154,8 @@ modules:
           title: Quantity
           type: number
           required: false
-          description: Hours or units, if the seller said it. Per-guest items use the
-            guest count automatically.
+          description: Hours or units to charge, only for per hour or per unit items. Never
+            send it for a flat fee. Per-guest items use the guest count automatically.
         includes:
           title: Included
           type: string
@@ -177,6 +179,23 @@ modules:
           required: false
           description: Supplier name the seller wants kept private. It is never shown to
             the client.
+        quoteId:
+          title: Quote id
+          type: string
+          required: false
+          description: Leave empty to use the seller's current quote.
+
+    - key: remove-line-item
+      name: Remove line item
+      function: removeLineItem
+      actionVerb: DELETE
+      description: Removes one item from the quote, only when the seller asks to take it out.
+      inputs:
+        itemName:
+          title: Item name
+          type: string
+          required: true
+          description: Name of the item to remove, exactly as it appears in the quote.
         quoteId:
           title: Quote id
           type: string
@@ -323,7 +342,7 @@ modules:
       function: addBuyerFaq
       actionVerb: UPDATE
       description: Saves a question buyers usually ask together with the seller's own
-        answer.
+        answer. Saving the same question again replaces its answer.
       inputs:
         question:
           title: Question
@@ -569,6 +588,8 @@ modules:
       handler: index.addLineItems
     - key: saveLineItem
       handler: index.saveLineItem
+    - key: removeLineItem
+      handler: index.removeLineItem
     - key: setEventDetails
       handler: index.setEventDetails
     - key: setQuoteTerms

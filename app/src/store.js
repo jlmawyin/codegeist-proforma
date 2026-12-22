@@ -1,7 +1,7 @@
 // Forge Key-Value Store access. Keys:
 //   quote:<id>                 full quote (draft, pending approval or approved)
 //   seller:<accountId>:active  the quote the seller is working on
-//   approved:<id>              price index of approved quotes (used to propose past prices)
+//   approved:<accountId>:<id>  that seller's own approved prices (used to propose past prices)
 //   counter:quote              last issued number
 import { kvs, WhereConditions } from '@forge/kvs';
 
@@ -18,7 +18,8 @@ export async function saveQuote(quote) {
 }
 
 export async function nextQuoteId() {
-  const n = Number((await kvs.get('counter:quote')) || 1000) + 1;
+  let n = Number((await kvs.get('counter:quote')) || 1000) + 1;
+  while (await kvs.get(quoteKey(`Q-${n}`))) n++;   // never hand out a number that is already in use
   await kvs.set('counter:quote', n);
   return `Q-${n}`;
 }
@@ -32,8 +33,9 @@ export async function setActiveQuoteId(accountId, id) {
 }
 
 export async function indexApproved(quote) {
-  await kvs.set(`approved:${quote.id}`, {
+  await kvs.set(`approved:${quote.sellerAccountId}:${quote.id}`, {
     id: quote.id,
+    currency: quote.currency,
     eventType: quote.event.type,
     eventDate: quote.event.date,
     approvedAt: quote.approvedAt,
@@ -41,11 +43,11 @@ export async function indexApproved(quote) {
   });
 }
 
-export async function listApproved(limit = 50) {
+export async function listApproved(accountId, limit = 200) {
   const out = [];
   let cursor;
   do {
-    let q = kvs.query().where('key', WhereConditions.beginsWith('approved:')).limit(20);
+    let q = kvs.query().where('key', WhereConditions.beginsWith(`approved:${accountId}:`)).limit(20);
     if (cursor) q = q.cursor(cursor);
     const page = await q.getMany();
     out.push(...page.results.map(r => r.value));

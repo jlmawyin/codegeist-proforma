@@ -5,13 +5,14 @@ import { makePublisher } from './publisher.js';
 import * as confluence from './confluence.js';
 import { makeSeller } from './seller.js';
 
-const builder = makeBuilder(store);
+const builder = makeBuilder(store, confluence);
 const publisher = makePublisher(store, confluence);
 const seller = makeSeller(store, confluence);
 
 export const startQuote = (payload, context) => builder.startQuote(payload, context);
 export const addLineItems = (payload, context) => builder.addLineItems(payload, context);
 export const saveLineItem = (payload, context) => builder.saveLineItem(payload, context);
+export const removeLineItem = (payload, context) => builder.removeLineItem(payload, context);
 export const setEventDetails = (payload, context) => builder.setEventDetails(payload, context);
 export const setQuoteTerms = (payload, context) => builder.setQuoteTerms(payload, context);
 export const setClientOptions = (payload, context) => builder.setClientOptions(payload, context);

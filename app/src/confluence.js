@@ -4,7 +4,7 @@ import api, { route } from '@forge/api';
 async function json(res, what) {
   if (!res.ok) {
     const body = await res.text();
-    throw new Error(`${what} failed: ${res.status} ${body.slice(0, 300)}`);
+    throw Object.assign(new Error(`${what} failed: ${res.status} ${body.slice(0, 300)}`), { status: res.status });
   }
   return res.json();
 }

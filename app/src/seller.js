@@ -3,7 +3,7 @@
 // prices come from the engine, unknown questions go back to the seller, and an answer only
 // becomes knowledge when the seller approves it.
 import { publicOffer, parseSelection } from './engine/offer.js';
-import { totals, formatMoney, percent } from './engine/quote.js';
+import { totals, formatMoney, percent, validity } from './engine/quote.js';
 import { checkNumbers } from './engine/validate.js';
 import { audit } from './engine/audit.js';
 import { renderQuote } from './engine/render.js';
@@ -24,7 +24,7 @@ export function makeSeller(store, confluence, { today = todayUTC } = {}) {
   };
 
   async function ownQuote(payload, context) {
-    const accountId = accountIdOf(payload, context);
+    const accountId = accountIdOf(context);
     const id = payload?.quoteId || (await store.getActiveQuoteId(accountId));
     const quote = await store.loadQuote(id);
     if (!quote) throw new InputError('Quote not found.');
@@ -37,7 +37,13 @@ export function makeSeller(store, confluence, { today = todayUTC } = {}) {
     async getApprovedOffer(payload) {
       try {
         const quote = await approvedOffer(payload.quoteId);
-        return { ok: true, offer: publicOffer(quote), instructions: 'Answer only from this offer. Copy figures exactly. If the answer is not here, call ask-seller.' };
+        const v = validity(quote);
+        const expired = !!v && v.validUntilISO < today();
+        return {
+          ok: true, expired, offer: publicOffer(quote),
+          instructions: (expired ? `This proposal expired on ${v.validUntil}: say so first, and that only the seller can renew it. ` : '')
+            + 'Answer only from this offer. Copy figures exactly. If the answer is not here, call ask-seller.'
+        };
       } catch (err) { return fail(err); }
     },
 
@@ -48,10 +54,11 @@ export function makeSeller(store, confluence, { today = todayUTC } = {}) {
         if (unknown.length) return { ok: false, error: `These are not choices in this proposal: ${unknown.join(', ')}.`, instructions: 'Tell the buyer which choices exist (clientChoices in get-approved-offer). Changes outside them go to the seller via ask-seller.' };
         const t = totals(quote, selection);
         const m = n => formatMoney(quote, n);
+        const diff = t.total - totals(quote).total;
         return {
           ok: true, quoteId: quote.id,
           items: t.lines.map(l => `${l.name}: ${m(l.total)}`),
-          total: m(t.total), tax: m(t.tax), deposit: `${percent(t.depositRate)} = ${m(t.deposit)}`,
+          total: m(t.total), differenceVsDefault: `${diff > 0 ? '+' : ''}${m(diff)}`, tax: m(t.tax), deposit: `${percent(t.depositRate)} = ${m(t.deposit)}`,
           balance: t.installments.count ? `${t.installments.count} installments of ${m(t.installments.amount)}` : m(t.remaining),
           instructions: 'Quote these figures exactly. They were calculated by the app.'
         };
@@ -68,7 +75,7 @@ export function makeSeller(store, confluence, { today = todayUTC } = {}) {
       } catch (err) { return fail(err); }
     },
 
-    async askSeller(payload, context) {
+    async askSeller(payload) {
       try {
         const quote = await approvedOffer(payload.quoteId);
         if (!payload.question) throw new InputError('What should I ask the seller?');
@@ -76,7 +83,6 @@ export function makeSeller(store, confluence, { today = todayUTC } = {}) {
           quoteId: quote.id,
           question: String(payload.question).trim(),
           buyer: payload.buyerName || null,
-          askedBy: accountIdOf(payload, context),
           context: payload.summary || null,
           status: 'open',
           askedAt: new Date().toISOString()
@@ -85,13 +91,13 @@ export function makeSeller(store, confluence, { today = todayUTC } = {}) {
       } catch (err) { return fail(err); }
     },
 
-    async saveClientChoice(payload, context) {
+    async saveClientChoice(payload) {
       try {
         const quote = await approvedOffer(payload.quoteId);
         const { selection, unknown } = parseSelection(quote, payload.choices);
         if (unknown.length || !Object.keys(selection).length) throw new InputError(`Not a choice in this proposal: ${unknown.join(', ') || payload.choices}.`);
         const t = totals(quote, selection);
-        await store.saveChoice(quote.id, { selection, choices: payload.choices, by: accountIdOf(payload, context), buyer: payload.buyerName || null, total: t.total, at: new Date().toISOString() });
+        await store.saveChoice(quote.id, { selection, choices: payload.choices, buyer: payload.buyerName || null, total: t.total, at: new Date().toISOString() });
         return { ok: true, quoteId: quote.id, saved: payload.choices, total: formatMoney(quote, t.total), deposit: formatMoney(quote, t.deposit), instructions: 'Confirm the saved choice and its total to the buyer. The seller will see it.' };
       } catch (err) { return fail(err); }
     },
@@ -125,9 +131,10 @@ export function makeSeller(store, confluence, { today = todayUTC } = {}) {
         q.answeredAt = new Date().toISOString();
         let learned = false;
         if (payload.addToOffer === true) {
+          if (quote.status !== 'approved') throw new InputError(`Quote ${quote.id} is being revised (status: ${quote.status}). Publish and approve it first, then add this answer to the offer.`);
           const candidate = structuredClone(quote);
           addFaq(candidate, { question: q.question, answer: q.answer, source: 'buyer-approved' });
-          candidate.status = quote.status;   // the seller approved this answer explicitly: the offer stays approved
+          candidate.status = 'approved';   // the seller approved this answer explicitly: the offer stays approved
           const date = today();
           const rendered = renderQuote(candidate);
           const issues = audit(candidate, candidate.terms.issueDate || date, rendered.text).issues.map(i => i.detail);

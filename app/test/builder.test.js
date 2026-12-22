@@ -13,22 +13,22 @@ function memoryStore() {
     nextQuoteId: async () => `Q-${++n}`,
     getActiveQuoteId: async a => m.get(`seller:${a}:active`),
     setActiveQuoteId: async (a, id) => m.set(`seller:${a}:active`, id),
-    listApproved: async () => [...m.entries()].filter(([k]) => k.startsWith('approved:')).map(([, v]) => v)
+    listApproved: async a => [...m.entries()].filter(([k]) => k.startsWith(`approved:${a}:`)).map(([, v]) => v)
   };
 }
 
-const ctx = { context: { accountId: 'seller-1' } };
+const ctx = { principal: { accountId: 'seller-1' } };   // second argument of a Forge function
 
 test('demo scene 1: start the wedding, the app asks what is missing, one item gets priced by the app', async () => {
   const b = makeBuilder(memoryStore());
-  const start = await b.startQuote({ ...ctx, eventType: 'Wedding', guests: 100, items: 'photographer, buffet, band, DJ' });
+  const start = await b.startQuote({ eventType: 'Wedding', guests: 100, items: 'photographer, buffet, band, DJ' }, ctx);
   assert.equal(start.ok, true);
   assert.equal(start.quoteId, 'Q-1001');
   assert.equal(start.askNext.length, 3);
   assert.equal(start.complete, false);
   assert.match(start.message, /No prices were set/);
 
-  const saved = await b.saveLineItem({ ...ctx, itemName: 'Buffet', pricing: 'per guest', unitPrice: '28' });
+  const saved = await b.saveLineItem({ itemName: 'Buffet', pricing: 'per guest', unitPrice: '28' }, ctx);
   assert.equal(saved.ok, true);
   assert.match(saved.message, /\$28 per guest x 100 = \$2,800/);
   assert.deepEqual(saved.pricedLines, ['Buffet: $28 per guest x 100 = $2,800']);
@@ -36,8 +36,8 @@ test('demo scene 1: start the wedding, the app asks what is missing, one item ge
 
 test('bad values are bounced back to the seller, never guessed', async () => {
   const b = makeBuilder(memoryStore());
-  await b.startQuote({ ...ctx, eventType: 'Wedding', guests: 100, items: 'buffet' });
-  const r = await b.saveLineItem({ ...ctx, itemName: 'Buffet', unitPrice: 'around thirty' });
+  await b.startQuote({ eventType: 'Wedding', guests: 100, items: 'buffet' }, ctx);
+  const r = await b.saveLineItem({ itemName: 'Buffet', unitPrice: 'around thirty' }, ctx);
   assert.equal(r.ok, false);
   assert.match(r.instructions, /Do not guess/);
 });
@@ -45,8 +45,8 @@ test('bad values are bounced back to the seller, never guessed', async () => {
 test('another seller cannot edit the quote', async () => {
   const s = memoryStore();
   const b = makeBuilder(s);
-  const { quoteId } = await b.startQuote({ ...ctx, eventType: 'Wedding', guests: 100 });
-  const r = await b.saveLineItem({ context: { accountId: 'intruder' }, quoteId, itemName: 'Buffet', unitPrice: 1 });
+  const { quoteId } = await b.startQuote({ eventType: 'Wedding', guests: 100 }, ctx);
+  const r = await b.saveLineItem({ quoteId, itemName: 'Buffet', unitPrice: 1 }, { principal: { accountId: 'intruder' } });
   assert.equal(r.ok, false);
   assert.match(r.error, /another seller/);
 });
@@ -54,14 +54,14 @@ test('another seller cannot edit the quote', async () => {
 test('price suggestions only come from approved quotes and need confirmation', async () => {
   const s = memoryStore();
   const b = makeBuilder(s);
-  assert.equal((await b.suggestPrice({ itemName: 'Buffet' })).found, false);
-  s.m.set('approved:Q-0900', { id: 'Q-0900', eventType: 'Wedding', eventDate: '2026-10-17', approvedAt: '2026-09-30', items: [{ name: 'Buffet', pricing: 'per-guest', unitPrice: 28 }] });
-  const sug = await b.suggestPrice({ itemName: 'buffet' });
+  assert.equal((await b.suggestPrice({ itemName: 'Buffet' }, ctx)).found, false);
+  s.m.set('approved:seller-1:Q-0900', { id: 'Q-0900', eventType: 'Wedding', eventDate: '2026-10-17', approvedAt: '2026-09-30', items: [{ name: 'Buffet', pricing: 'per-guest', unitPrice: 28 }] });
+  const sug = await b.suggestPrice({ itemName: 'buffet' }, ctx);
   assert.equal(sug.found, true);
   assert.equal(sug.unitPrice, 28);
   assert.match(sug.instructions, /Keep it\?/);
-  await b.startQuote({ ...ctx, eventType: 'Wedding', guests: 100, items: 'buffet' });
-  await b.saveLineItem({ ...ctx, itemName: 'Buffet', pricing: 'per guest', unitPrice: 28, confirmedFromQuote: 'Q-0900' });
+  await b.startQuote({ eventType: 'Wedding', guests: 100, items: 'buffet' }, ctx);
+  await b.saveLineItem({ itemName: 'Buffet', pricing: 'per guest', unitPrice: 28, confirmedFromQuote: 'Q-0900' }, ctx);
   const q = await s.loadQuote('Q-1001');
   assert.equal(q.items[0].priceSource, 'confirmed-from:Q-0900');
 });

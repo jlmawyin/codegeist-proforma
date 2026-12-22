@@ -29,8 +29,8 @@ function setup(status = 'approved') {
   return { store, confluence, s: makeSeller(store, confluence, { today: () => TODAY }) };
 }
 
-const seller = { context: { accountId: 'demo-seller' } };
-const buyer = { context: { accountId: 'buyer-1' } };
+// Second argument of a Forge function: who is calling.
+const seller = { principal: { accountId: 'demo-seller' } };
 
 test('the public offer never leaks internal names or seller ids', () => {
   const q = weddingComplete();
@@ -44,20 +44,20 @@ test('the public offer never leaks internal names or seller ids', () => {
 
 test('buyers only see approved offers', async () => {
   const { s } = setup('pending-approval');
-  const r = await s.getApprovedOffer({ ...buyer, quoteId: 'Q-1001' });
+  const r = await s.getApprovedOffer({ quoteId: 'Q-1001' });
   assert.equal(r.ok, false);
 });
 
 test('scene 3: buyer compares options; figures come from the engine; invented figures are caught', async () => {
   const { s } = setup();
-  const offer = await s.getApprovedOffer({ ...buyer, quoteId: 'q-1001' });
+  const offer = await s.getApprovedOffer({ quoteId: 'q-1001' });
   assert.equal(offer.ok, true);
   assert.ok(offer.offer.totalsByOption.some(o => o.option === 'Music: DJ' && o.total === '$5,130' && o.differenceVsDefault === '-$1,782'));
 
-  const dj = await s.priceForSelection({ ...buyer, quoteId: 'Q-1001', choices: 'Music: DJ' });
+  const dj = await s.priceForSelection({ quoteId: 'Q-1001', choices: 'Music: DJ' });
   assert.equal(dj.total, '$5,130');
 
-  const notAChoice = await s.priceForSelection({ ...buyer, quoteId: 'Q-1001', choices: 'Fireworks' });
+  const notAChoice = await s.priceForSelection({ quoteId: 'Q-1001', choices: 'Fireworks' });
   assert.equal(notAChoice.ok, false);
 
   assert.equal((await s.verifyAnswer({ quoteId: 'Q-1001', draftAnswer: 'With the DJ the total is $5,130, $1,782 less.' })).valid, true);
@@ -68,26 +68,26 @@ test('scene 3: buyer compares options; figures come from the engine; invented fi
 
 test('buyer choice is saved with its engine total', async () => {
   const { s, store } = setup();
-  const r = await s.saveClientChoice({ ...buyer, quoteId: 'Q-1001', choices: 'DJ', buyerName: 'Ana' });
+  const r = await s.saveClientChoice({ quoteId: 'Q-1001', choices: 'DJ', buyerName: 'Ana' });
   assert.equal(r.total, '$5,130');
   assert.equal(store.m.get('choice:Q-1001').total, 5130);
 });
 
 test('knowledge loop: unknown question goes to the seller; only approved answers become offer knowledge', async () => {
   const { s, store, confluence } = setup();
-  const asked = await s.askSeller({ ...buyer, quoteId: 'Q-1001', question: 'Can we bring our own wine?', buyerName: 'Ana' });
+  const asked = await s.askSeller({ quoteId: 'Q-1001', question: 'Can we bring our own wine?', buyerName: 'Ana' });
   assert.equal(asked.ok, true);
-  const open = await s.listBuyerQuestions(seller);
+  const open = await s.listBuyerQuestions({}, seller);
   assert.equal(open.openQuestions.length, 1);
 
   // Answer for this buyer only: not learned
-  const once = await s.answerBuyerQuestion({ ...seller, questionId: asked.questionId, answer: 'Yes, with no corkage fee.' });
+  const once = await s.answerBuyerQuestion({ questionId: asked.questionId, answer: 'Yes, with no corkage fee.' }, seller);
   assert.equal(once.learned, false);
   assert.equal((await store.loadQuote('Q-1001')).faqs.length, 3);
 
   // Second question, approved into the offer
-  const q2 = await s.askSeller({ ...buyer, quoteId: 'Q-1001', question: 'Is parking included?' });
-  const learned = await s.answerBuyerQuestion({ ...seller, questionId: q2.questionId, answer: 'Yes, the venue parking is free for guests.', addToOffer: true });
+  const q2 = await s.askSeller({ quoteId: 'Q-1001', question: 'Is parking included?' });
+  const learned = await s.answerBuyerQuestion({ questionId: q2.questionId, answer: 'Yes, the venue parking is free for guests.', addToOffer: true }, seller);
   assert.equal(learned.learned, true, JSON.stringify(learned));
   const quote = await store.loadQuote('Q-1001');
   assert.equal(quote.faqs.length, 4);
@@ -96,15 +96,15 @@ test('knowledge loop: unknown question goes to the seller; only approved answers
   assert.equal(confluence.pages.length, 1);
 
   // A seller answer that leaks an internal name is not learned
-  const q3 = await s.askSeller({ ...buyer, quoteId: 'Q-1001', question: 'Who cooks?' });
-  const leak = await s.answerBuyerQuestion({ ...seller, questionId: q3.questionId, answer: 'Rivera Catering cooks everything on site.', addToOffer: true });
+  const q3 = await s.askSeller({ quoteId: 'Q-1001', question: 'Who cooks?' });
+  const leak = await s.answerBuyerQuestion({ questionId: q3.questionId, answer: 'Rivera Catering cooks everything on site.', addToOffer: true }, seller);
   assert.equal(leak.ok, false);
   assert.ok(leak.auditIssues.some(i => /Rivera Catering/.test(i)));
 });
 
 test('another seller cannot answer the questions', async () => {
   const { s } = setup();
-  const asked = await s.askSeller({ ...buyer, quoteId: 'Q-1001', question: 'Can we bring our own wine?' });
-  const r = await s.answerBuyerQuestion({ context: { accountId: 'intruder' }, questionId: asked.questionId, answer: 'No' });
+  const asked = await s.askSeller({ quoteId: 'Q-1001', question: 'Can we bring our own wine?' });
+  const r = await s.answerBuyerQuestion({ questionId: asked.questionId, answer: 'No' }, { principal: { accountId: 'intruder' } });
   assert.equal(r.ok, false);
 });

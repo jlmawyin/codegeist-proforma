@@ -13,7 +13,7 @@ export const todayUTC = () => new Date().toISOString().slice(0, 10);
 
 export function makePublisher(store, confluence, { today = todayUTC } = {}) {
   async function resolveQuote(payload, context) {
-    const accountId = accountIdOf(payload, context);
+    const accountId = accountIdOf(context);
     const id = payload?.quoteId || (await store.getActiveQuoteId(accountId));
     const quote = await store.loadQuote(id);
     if (!quote) throw new InputError(id ? `Quote ${id} was not found.` : 'There is no quote in progress.');
@@ -36,6 +36,13 @@ export function makePublisher(store, confluence, { today = todayUTC } = {}) {
 
   const fail = err => {
     if (err instanceof InputError) return { ok: false, error: err.message, instructions: 'Tell the seller what is needed. Do not guess.' };
+    if (err.status) {   // Confluence said no: explain it instead of failing silently
+      console.error(err.message);
+      const why = /title/i.test(err.message) ? 'a page with the same title already exists in that space'
+        : err.status === 404 ? 'the page or space no longer exists, or the app cannot see it'
+        : err.status === 403 ? 'the app is not allowed to write in that space' : `it answered with error ${err.status}`;
+      return { ok: false, error: `Confluence did not accept the page: ${why}. The quote is saved and was not published or approved.`, instructions: 'Tell the seller the reason. They can choose another space, or publish the quote again.' };
+    }
     throw err;
   };
 
@@ -65,9 +72,13 @@ export function makePublisher(store, confluence, { today = todayUTC } = {}) {
         const spaceId = await confluence.findSpaceId(spaceKey);
         if (!spaceId) return { ok: false, error: `Space ${spaceKey} was not found or the app cannot access it.`, instructions: 'Ask the seller for another space key.' };
 
-        const page = quote.pageId
-          ? await confluence.updatePage({ id: quote.pageId, title: g.rendered.title, storage: g.rendered.storage })
-          : await confluence.createPage({ spaceId, title: g.rendered.title, storage: g.rendered.storage });
+        const content = { title: g.rendered.title, storage: g.rendered.storage };
+        let page = null;
+        if (quote.pageId) {
+          try { page = await confluence.updatePage({ id: quote.pageId, ...content }); }
+          catch (err) { if (err.status !== 404) throw err; }   // the page was deleted: publish a new one
+        }
+        page ??= await confluence.createPage({ spaceId, ...content });
 
         Object.assign(quote, { terms: g.candidate.terms, status: 'pending-approval', pageId: page.id, pageUrl: page.url, spaceKey, publishedAt: new Date().toISOString() });
         delete quote.approvedAt;
