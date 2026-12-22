@@ -1,51 +1,64 @@
 # Devpost submission draft (English) – Quote Agents
 
-**Category:** Business Teams
-**Bonus prizes to mark:** Rovo agents (rovo:agent + actions) · Atlassian MCP (rovo:mcp)
-**Tagline (≤ 200 chars):** Two Rovo agents on one approved offer: one builds the proposal with the seller, the other explains it to buyers. Neither can invent a price.
+**Category:** Apps for Business Teams
+**Bonus prizes to mark:** Best Agents (Rovo) · Best app with Atlassian MCP
+**App ID:** `ed953895-71c2-40af-9d74-53992f96a9f3`
+**Tagline (≤ 200 chars):** Two Rovo agents on one approved offer: one builds the proposal with the seller, the other explains it to buyers. The app does all the math, and every price comes from the seller.
 
 ## Inspiration
-In consultative sales (weddings, events, renovations, custom furniture), a proposal is the context that has already been decided: prices, inclusions, terms. Today that context gets lost. Sellers retype it, buyers ask the same questions again, and generic AI happily makes up a discount or a total. We wanted AI that speeds up quoting while being structurally unable to invent numbers.
+In consultative sales (weddings, events, renovations, custom furniture), a proposal is context that has already been decided: prices, inclusions, terms. Today that context gets lost. Sellers retype it, buyers ask the same questions again, and a generic AI assistant will happily make up a discount or a total. We wanted AI that speeds up quoting while the numbers stay in the hands of the seller and of plain, tested code.
 
 ## What it does
 **Quote Builder** (for the seller), in Rovo chat in Confluence:
 - Turns "a wedding for 100 guests: photographer, buffet, band, DJ" into a structured quote.
-- **The app decides what is missing, and the agent only asks.** A deterministic checklist covers prices, quantities, what is and is not included, client choices (band *or* DJ), deposit, installments, validity, tax, change and cancellation policies, and buyer FAQs. The agent asks three questions at a time and cannot finish while anything is missing.
-- **The agent never sets prices.** It can only propose a price from a previously approved quote ("you charged $28 per guest in Q-1001, keep it?"), and the seller confirms.
+- **The app decides what is missing, and the agent only asks.** A deterministic checklist covers prices, quantities, what is and is not included, client choices (band *or* DJ), deposit, installments, validity, tax, change and cancellation policies, and buyer FAQs. The app hands the agent three questions at a time and refuses to publish while anything is missing.
+- **Prices come from the seller.** The agent may only propose a price from the seller's own approved quotes ("you charged $28 per guest in Q-1001, keep it?"). When it saves one, the app checks that the cited quote really has that price.
 - Every total is computed by a deterministic engine in a Forge function: line totals, tax, deposit, installments, and the total for each client option.
-- Before publishing, three gates run. The data must be complete. A number validator checks that every figure on the page matches the engine. A pre-send audit looks for stale dates, conditions stated twice and leaked internal names (suppliers, staff).
-- Publishes the proposal as a **Confluence page "Awaiting seller approval"**. The PDF comes from Confluence's own export. When the seller approves, the page turns green and becomes the decided offer.
+- **Nothing is published until it passes the checks.** The data must be complete, every figure on the page must match the engine, and an audit looks for stale dates, conditions stated twice, excessive discounts and leaked internal names (suppliers, staff).
+- Publishes the proposal as a **Confluence page "Awaiting seller approval"**. When the seller approves, the page turns green and becomes the decided offer. If the seller edits it later, the page says so until it is approved again.
 
-**Expert Seller** (for the buyer, or for the seller drafting replies):
+**Expert Seller** (for the team that answers buyers, or a buyer with access to the site):
 - Loads the *approved* offer only, explains it, compares options and prices any combination through the engine ("the DJ instead of the band saves $1,782").
-- Its instructions require it to check each draft answer with the `verify-answer` action, which rejects any figure that is not in the approved offer.
+- Its instructions require it to check each draft answer with the `verify-answer` action, which flags any amount or percentage that is not in the approved offer.
 - Does not negotiate. Anything the offer does not answer (for example "can we bring our own wine?") becomes an open question for the seller.
 - Saves the option the buyer chose, with its total.
 
-**Knowledge loop:** the seller sees buyer questions in Quote Builder and answers them. Only when the seller says so does the answer become part of the offer: it is added to the approved Confluence page and the Expert Seller uses it for every future buyer. **The agent learns only what the seller approves.**
+**Knowledge loop:** the seller sees buyer questions in Quote Builder and answers them. Only when the seller says so does the answer become part of the offer: it is added to the approved Confluence page and the Expert Seller uses it from then on. **The offer only grows with what the seller approves.**
 
-**MCP:** the same 20 actions are exposed through a `rovo:mcp` server, so agents built in Rovo Studio (for example a Jira Service Management help center agent) can use the same engine.
+## How it meets the technology requirement
+Quote Agents is built entirely on **Forge** and integrates with **Rovo** and **Confluence**:
+- two `rovo:agent` modules and 21 `action` modules, each backed by a Forge function (Node.js 22);
+- one `rovo:mcp` module;
+- Forge Key-Value Store for quotes, questions and choices;
+- Confluence REST API v2 to create and update the proposal page.
+
+It makes no external calls and uses no third-party LLM.
+
+## Bonus: Best Agents (Rovo)
+Two agents with separate jobs share one source of truth. Neither talks to the other: the approved offer is the hand-off. Quote Builder can change a quote but never approves it on its own. Expert Seller can only read approved offers, record a question or save a choice.
+
+## Bonus: Best app with Atlassian MCP
+The same 21 actions are exposed as tools through a `rovo:mcp` server. An agent made in Rovo Studio, or an MCP client the admin allows, gets the same checklist, engine and checks, with the caller's identity taken from Forge and not from the tool arguments.
 
 ## How we built it
-- Forge app (Node.js 22 runtime) with two `rovo:agent` modules, 20 `action` modules, one `rovo:mcp` module and Forge KVS storage. It runs on Atlassian, with no external calls and no third-party LLM (eligible for Runs on Atlassian).
-- A pure, dependency-free engine (`quote`, `checklist`, `validate`, `audit`, `render`, `offer`) with 22 `node:test` tests on fictional data.
-- Agents get pre-formatted figures from the engine and are instructed to copy them. The validator enforces this on every published page and every buyer answer.
-- Confluence REST v2 to create and update the proposal page in storage format, including a status lozenge.
-- Rovo asks the user to confirm every action that creates or changes data, so a human approves each save.
+- A pure, dependency-free engine (`quote`, `checklist`, `validate`, `audit`, `render`, `offer`), separate from Forge, with 37 `node:test` tests on fictional data.
+- Agents get pre-formatted figures from the engine and are instructed to copy them. The validator checks every page before it is published.
+- Rovo asks the user to confirm the actions that create or change data, so a person approves each save.
 
 ## Challenges
-- On our test site, the JSM help center's Rovo agent setting listed no packaged Forge agents, only agents built in Rovo Studio, and it serves only customers signed in with an Atlassian account. We exposed the actions through `rovo:mcp` so a Studio agent can reuse them, and built the Expert Seller so it also works for the seller in Rovo chat.
-- Making the validator strict about money without blocking harmless numbers. Amounts with a currency symbol must match the engine exactly. Percentages must match the terms. Small counts and the quote reference are allowed.
+- On our test site, the Jira Service Management help center's Rovo agent setting listed only agents built in Rovo Studio, not packaged Forge agents. We exposed the actions through `rovo:mcp` so a Studio agent can reuse them, and designed the Expert Seller to be useful to the sales team in Rovo chat.
+- Making the validator strict about money without blocking harmless numbers. "400 edited photos" is fine; "$400 off" is not.
+- Small ambiguities become wrong totals. "A flat fee of $1,200, 8 hours of coverage" must not become 8 × $1,200, and "tax: 1" must not become 100%. When a value is ambiguous, the app asks again.
 
 ## Accomplishments
-- The full loop works end to end on a live site: interview, complete quote, gated publish, approval, buyer Q&A with exact figures, and an approved answer that becomes knowledge.
-- No figure in the demo was produced by the language model.
+- The full loop works: interview, complete quote, checked publishing, approval, buyer Q&A, and an approved answer that joins the offer.
+- Every amount on the published page comes from the engine and is checked again before publishing.
 
 ## What we learned
 Rovo agents are strongest when the app owns the facts and the agent owns the conversation.
 
 ## What's next
-A JSM help center service agent wired to the MCP tools, multi-currency, and a Marketplace listing.
+A help center agent for external buyers who do not have a Confluence account, multi-currency, and a Marketplace listing.
 
 ## Built with
 forge, rovo, confluence, javascript, node.js, mcp
